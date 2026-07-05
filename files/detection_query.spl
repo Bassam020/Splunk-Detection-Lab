@@ -1,0 +1,24 @@
+# Password Spray Detection Query
+# Detects a single source IP generating failed logons (Event ID 4625)
+# against 3 or more distinct accounts - the classic password spray signature.
+
+index=* EventCode=4625
+| stats dc(Account_Name) as distinct_accounts, count as total_attempts by Source_Network_Address
+| where distinct_accounts >= 3
+
+# ---------------------------------------------------------
+# Follow-up query: confirm which accounts were breached
+# by the flagged source IP (replace the IP below as needed)
+# ---------------------------------------------------------
+
+index=* EventCode=4624 Source_Network_Address=<attacker_ip>
+
+# ---------------------------------------------------------
+# Saved as a Splunk Alert:
+#   Name:      Password Spray Detection
+#   Type:      Scheduled, Cron Schedule
+#   Cron:      */5 * * * *   (every 5 minutes)
+#   Time range: Last 15 minutes
+#   Trigger:   Number of Results > 0
+#   Action:    Add to Triggered Alerts (Severity: Medium)
+# ---------------------------------------------------------
